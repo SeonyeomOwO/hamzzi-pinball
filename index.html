@@ -22,19 +22,12 @@
   @keyframes hbPop{0%{transform:scale(.3,1.4)}60%{transform:scale(1.15,.9)}100%{transform:scale(1)}}
   /* the seed count's seed picture (hub art; --hb-seed is set by the script) */
   body.art-hub3 #seedCount .seedIco{display:block;width:24px;height:30px;border:none;border-radius:0;transform:none;background:var(--hb-seed) center/contain no-repeat}
-  #testBtn{position:absolute;left:10px;bottom:10px;font-size:12px;padding:4px 12px;background:#3a2a5a;border-color:#c9b8ff;opacity:.8}
-  #testBtn.on{background:#c9b8ff;color:#2a1d3a;opacity:1}
-  #testPanel{position:absolute;left:142px;top:52px;width:300px;max-height:470px;overflow-y:auto;background:#1f1830f2;border:2px solid #c9b8ff;border-radius:12px;padding:10px;pointer-events:auto;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 18px #0008}
-  #testPanel .tgrp{display:flex;flex-wrap:wrap;gap:4px}
-  #testPanel .tgrp b{width:100%;font-size:12px;color:#ffd23f;margin-bottom:1px}
-  #testPanel button{font-size:12px;padding:4px 8px;background:#3a2f55;border:1.5px solid #8f84b8;border-radius:6px}
-  #testPanel button:hover{background:#544878}
-  #testPanel .tinfo{font-size:11px;color:#d8d0f0;line-height:1.5}
+  
   /* UI 2 (2026-11-26): a locker of relics on the left (drawn on the canvas); the seed count sits top-centre; settings
      open from a gear in the top-right corner */
   body.ui2 #corner{left:50%;top:4px;width:172px;transform:translateX(-50%)}
   body.ui2 #seedCount{background:#fff4dc;border:3px solid #3a181e;border-image:none;border-radius:14px;box-sizing:border-box;width:100%;height:40px;padding:0 12px;gap:8px;justify-content:center;color:#3a181e;font-size:20px;font-weight:800;box-shadow:0 3px 0 #0005}
-  body.ui2 #testBtn{bottom:4px;padding:2px 10px}
+  
   body.ui2 #seedCount{animation:seedFloat 3.2s ease-in-out infinite}
   body.ui2 #seedCount.pop{animation:hbPop .35s cubic-bezier(.34,1.9,.5,1)}
   body.ui2 #seedCount.burn{animation:seedBurn .75s linear}
@@ -51,9 +44,7 @@
     <div id="corner">
       <div id="seedCount" title="가지고 있는 해바라기씨"><span class="seedIco"></span><span id="seedNum">0</span></div>
     </div>
-    <!-- (cycle) the test panel: playtest shortcuts gathered in one place (open with this button or the ` key) -->
-    <button id="testBtn" title="테스트 패널 (` 키)">테스트</button>
-    <div id="testPanel" class="hidden"></div>
+    
   </div>
 </div></div>
 <script>
@@ -1524,7 +1515,7 @@ function setText(id, s) { const e = $(id); if (e.textContent !== s) e.textConten
 function updateUI() {
   const hub = scene === 'hub' && !DESC.on;   // (going down the drain hides the menus too)
   show('corner', hub);
-  show('testBtn', hub); if (!hub) { $('testPanel').classList.add('hidden'); $('testBtn').classList.remove('on'); }   // (the test panel only lives on the hub)
+     // (the test panel only lives on the hub)
   if (!(hub && tab === 'plinko')) { PLUNGER.holding = false; PLUNGER.charge = 0; }
   refreshUI();
 }
@@ -5862,72 +5853,10 @@ function rerollClick(cs, gap) {
   }
   return false;
 }
-// ---- the test panel: playtest shortcuts in one place (the 테스트 button bottom-left, or the ` key) ----
-const TEST = {
-  groups: [
-    ['해바라기씨 (손에 쥔 것)', [['+100', () => save.credits += 100], ['+1,000', () => save.credits += 1000], ['+10,000', () => save.credits += 10000], ['0으로', () => save.credits = 0]]],
-    ['물조리개', [['+1', () => save.keys += 1], ['+5', () => save.keys += 5], ['0으로', () => save.keys = 0]]],
-    ['한 발 씨앗 수', [20, 100, 316, 600, 1000, 2000, 5000, 10000].map(n => [String(n), () => { save.cyc.seeds = n; if (save.cyc.active && pendingTotal() > 0) loadMag(); }])],
-    ['핀볼 부품', [['모두 Lv1', () => setParts(1)], ['모두 Lv3', () => setParts(3)], ['모두 Lv5', () => setParts(5)], ['모두 빼기', () => setParts(0)]]],
-    ['항아리', [['전부 +1', () => save.binAdd = save.binAdd.map(v => v + 1)], ['전부 +5', () => save.binAdd = save.binAdd.map(v => v + 5)], ['초기화', () => save.binAdd = new Array(BIN_N).fill(0)]]],
-    ['유물', [['무작위 1개', () => { const ids = RELICS.map(r => r.id).filter(id => !(save.relics[id] > 0)); if (ids.length) giveRelic(ids[Math.floor(Math.random() * ids.length)]); }], ['칸 +1', () => save.cyc.slots = Math.min(SLOT_MAX, slotBase() + 1)], ['전부 빼기', () => save.relics = {}]]],
-    ['씨앗 덱 (유리병)', [['유리병 열기', () => { save.cyc.jars = rollJars(Math.max(1, save.cyc.truck)); setPanel('jar'); }], ['별빛 씨 +2칸', () => save.cyc.deck[6] += 2], ['덱 초기화', () => save.cyc.deck = SEEDS.map((_, i) => i ? 0 : CYC.deck0)]]],
-    ['트럭', [['가득 채우기', () => { save.cyc.dep = cycGoal(); }], ['다음 트럭으로', () => jumpTruck(save.cyc.truck + 1)], ['트럭 5로', () => jumpTruck(5)], ['트럭 8로', () => jumpTruck(8)]]],
-    ['라운드', [['남은 발사 +5', () => { const c = save.cyc; if (c.active) { c.left += 5; c.total += 5; } }], ['라운드 0부터', () => { save.cyc.round = 0; }], ['라운드 다 씀', () => { const c = save.cyc; c.active = false; c.left = 0; save.pending = new Array(SEEDS.length).fill(0); c.round = cycRounds(); }]]],
-    ['핀볼판', [['피버 켜기', () => startFever()], ['판 비우기', () => { plinko.balls = []; }]]],
-    ['화면 보기', [['게임 오버', () => setPanel('over')], ['8대 완료', () => setPanel('win')], ['일반 엔딩', () => startEnding('normal')], ['창 닫기', () => setPanel(null)]]],
-    ['런', [['새 런 시작', () => startCycleRun()], ['2회차 런', () => { unlock('true'); startCycleRun(true); }], ['완전 초기화(개발)', () => resetProgress()]]],
-    ['까마귀', [['알 +1', () => { const c = save.cyc; c.lamps = Math.min(2, (c.lamps || 0) + 1); }], ['검은 씨앗 10 넣기', () => { if (pendingTotal()) { CROW.next = 10; silo.bn = 0; silo.bdrops = []; silo.bGo = 0; } else TEST.black = true; }], ['검은 씨앗 안내 다시', () => { save.meta.seenBlack = false; }], ['까마귀 부르기', () => crowStrike()], ['바로 털리기 (방어 무시)', () => { const c = save.cyc, d = c.decoy; c.decoy = 0; crowStrike(); c.decoy = d; }],
-      ['미끼 +1', () => save.cyc.decoy++], ['깃털 +1', () => save.cyc.feathers++]]],
-    ['드라이버', [['드라이버 +1', () => { const id = SCREW_IDS.find(s => !(save.relics[s] > 0)); if (id) giveRelic(id); }], ['드라이버 빼기', () => { for (const s of SCREW_IDS) delete save.relics[s]; }]]],
-    ['유물 · 유리병 (개편)', [
-      ['누르는 유물 3개', () => { for (const id of ['r_bell', 'r_pebble', 'r_lwing']) if (!hasR(id)) giveRelic(id); }],
-      ['콤보·항아리 유물 3개', () => { for (const id of ['r_book', 'r_stamp', 'r_porridge']) if (!hasR(id)) giveRelic(id); }],
-      ['모두 충전', () => { for (const id of pressIds()) RS(id).ch = pcap(id); }],
-      ['리본 3개(빨강 세트)', () => { const ids = relicIds().filter(id => !RL[id].screw).slice(0, 3); for (const id of ids) giveRibbon(id, 'r'); }],
-      ['무늬: 해바라기씨 금테', () => { const c = save.cyc; c.marks = c.marks || SEEDS.map(() => null); c.marks[0] = 'gold'; }],
-      ['통통·공책·죽 (합성용)', () => { for (const id of ['r_chub1', 'r_book', 'r_porridge']) if (!hasR(id)) giveRelic(id); }],
-      ['금빛 꽃잎 꽃 피우기', () => { save.keys++; const cards = openBoxWithKey(); if (cards) { const c = cards[0]; if (!c.golden) { const ap = c.apply; c.golden = true; c.apply = () => { ap(); if (!c.relicId) ap(); else if (hasR(c.relicId)) giveRibbon(c.relicId); }; } } }],
-      ['무늬 유물 (금박 붓)', () => { if (!hasR('r_brush')) giveRelic('r_brush'); }],
-      ['햇살 병 상자', () => { const c = save.cyc; c.jars = [2, 3, 4]; c.crack = -1; c.jarSp = [{ id: 'call' }, { id: 'steady' }, { id: 'morning' }]; setPanel('jar'); }],
-      ['까마귀 병 상자 (반짝이·되감기)', () => { const c = save.cyc; c.jarLog = [{ id: 'cans' }, { id: 'ripe' }]; c.jars = [2, 3, 4]; c.crack = -1; c.jarSp = [{ id: 'shiny' }, { id: 'rewind' }, { id: 'ribbon' }]; setPanel('jar'); }],
-      ['특별 병 상자 (까마귀·햇살)', () => { const c = save.cyc; c.jars = [2, 3, 4]; c.crack = -1; c.jarSp = [{ id: 'swapcans' }, { id: 'shelf' }, { id: 'ripe' }]; setPanel('jar'); }],
-      ['보통 병 상자 다시', () => { const c = save.cyc; c.jars = rollJars(Math.max(1, c.truck)); setPanel('jar'); }],
-      ['유물 비우기', () => { save.relics = {}; save.rs = {}; }]]],
-    ['금 간 유리병', [['빈 트럭 ↔ 햄찌 트럭', () => { save.cyc.ghost = !save.cyc.ghost; }], ['금 간 병 열기', () => { const c = save.cyc; c.jars = [2, 3, 4]; c.crack = 1; c.jars[1] = unl().err ? 7 : 5; setPanel('jar'); }], ['거절 +1', () => save.cyc.crackRefused++], ['기록 지우기', () => { const c = save.cyc; c.crackRefused = 0; c.crackTaken = 0; c.codes = []; }]]],
-    ['엔딩', [['하수구로 (바로)', () => drainEnter()], ['배드', () => startEnding('bad')], ['진', () => startEnding('true')], ['히든', () => startEnding('hidden')]]],
-    ['해금', [['모두 해금', () => { for (const k in UNLOCKS) unlock(k); }], ['해금·엔딩 초기화', () => { const m = save.meta; m.unl = {}; m.seen = {}; m.fresh = []; m.fever = 0; }]]],
-  ],
-  open: false, infoT: 0,
-};
-function setParts(L) { save.parts = {}; if (L) for (const k of PEG_KEYS) save.parts[k] = L; for (const m of [PART_NEW, PART_UP]) for (const k in m) delete m[k]; PREDICT.key = ''; }
-function jumpTruck(t) { const c = save.cyc; c.truck = t; c.ghost = rollGhost(t); c.dep = 0; c.round = 0; c.active = false; c.leaving = false; c.left = 0; save.pending = new Array(SEEDS.length).fill(0); plinko.balls = []; setPanel(null); TRUCK.anim = 'arrive'; TRUCK.at = 0; }
-function buildTestPanel() {
-  const P = $('testPanel'); P.innerHTML = '';
-  const info = document.createElement('div'); info.className = 'tinfo'; info.id = 'testInfo'; P.appendChild(info);
-  for (const [title, btns2] of TEST.groups) {
-    const g = document.createElement('div'); g.className = 'tgrp'; g.innerHTML = `<b>${title}</b>`;
-    for (const [label, fn] of btns2) {
-      const bt = document.createElement('button'); bt.textContent = label;
-      bt.onclick = () => { if (!save.cyc) return; fn(); sfx('ui'); persist(); updateUI(); refreshTestInfo(); toast(`테스트: ${title} ${label}`, (PB.x0 + LANE_X) / 2, 300, '#c9b8ff', 14, 1.4); };
-      g.appendChild(bt);
-    }
-    P.appendChild(g);
-  }
-  refreshTestInfo();
-}
-function refreshTestInfo() {
-  const c = save.cyc, el = $('testInfo'); if (!c || !el) return;
-  const L = PEG_KEYS.reduce((a, k) => a + plv(k), 0), deck = c.deck.map((n, i) => n ? `${SEEDS[i].name} ${n}` : '').filter(Boolean).join(', ');
-  el.innerHTML = `트럭 ${c.truck} · 라운드 ${c.round}/${cycRounds()}${c.active ? ` (남은 발사 ${c.left})` : ''}<br>트럭 ${fmt(c.dep)} / ${fmt(cycGoal())} · 손 ${fmt(save.credits)} · 물조리개 ${save.keys}<br>한 발 ${cycSeeds()}개 · 부품 레벨 합 ${L} · 유물 ${relicIds().length}/${relicSlots()}<br>덱: ${deck}` +
-    `<br>까마귀 ${Math.round(crowChance() * 100)}% · 알 ${c.lamps || 0}/3 · 미끼 ${c.decoy || 0} · 깃털 ${c.feathers || 0} · 털림 ${c.robbed || 0}` +
-    `<br>드라이버 ${screwCount()}/4 · 뚜껑 나사 ${4 - (c.lidOut || 0)} (확률 ${Math.round(screwChance() * 1000) / 10}%) · 금 간 병 받음 ${c.crackTaken || 0} / 거절 ${c.crackRefused || 0}${c.ng ? ' · 2회차' : ''}` +
-    `<br>해금: ${Object.keys(unl()).join(', ') || '없음'} · 엔딩: ${Object.entries(seenEnd()).map(([k, v]) => k + ' ' + v).join(', ') || '없음'}`;
-}
-function toggleTest(on = $('testPanel').classList.contains('hidden')) { TEST.open = on; $('testPanel').classList.toggle('hidden', !on); $('testBtn').classList.toggle('on', on); if (on) buildTestPanel(); sfx('ui'); }
-$('testBtn').onclick = () => toggleTest();
-addEventListener('keydown', e => { if (e.code === 'Backquote' && scene === 'hub') { e.preventDefault(); toggleTest(); } });
-setInterval(() => { if (TEST.open) refreshTestInfo(); }, 500);
+// ---- the test panel: playtest shortcuts in one place (the 테스트 button bottom-left, or the ` key). Everything between the
+// @test markers is cut out of the play-test build (tools/build-play.js); TEST.black stays because loadMag reads it. ----
+const TEST = { black: false, open: false, infoT: 0 };
+
 // (on load) a save mid-run comes back to the panel it was on
 if (save.cyc) PANEL.name = save.cyc.panel;
 
